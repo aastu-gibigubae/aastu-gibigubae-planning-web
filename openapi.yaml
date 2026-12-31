@@ -1,0 +1,789 @@
+openapi: 3.1.0
+info:
+  title: Gibi Gubae Planning API
+  version: 0.1.0
+servers:
+- url: http://localhost:8000/api/v1
+security:
+- bearer: []
+paths:
+  /auth/sign-in:
+    post:
+      summary: Sign in through SSO
+      operationId: postAuthSignIn
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignIn'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+  /me:
+    get:
+      summary: Current user
+      operationId: getMe
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /units:
+    get:
+      summary: List units
+      operationId: getUnits
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Unit'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /users:
+    get:
+      summary: Search users (admin)
+      operationId: getUsers
+      parameters:
+      - name: search
+        in: query
+        required: false
+        schema: &id001
+          type: string
+      - name: department
+        in: query
+        required: false
+        schema: *id001
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /users/{userId}/permissions:
+    put:
+      summary: Replace permissions (admin or delegate)
+      operationId: putUsersUseridPermissions
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema: &id002
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PermissionUpdate'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /users/{userId}/sync:
+    post:
+      summary: Sync one user (admin)
+      operationId: postUsersUseridSync
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema: *id002
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /users/sync:
+    post:
+      summary: Sync all users (admin)
+      operationId: postUsersSync
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncResult'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /plans:
+    get:
+      summary: List plans
+      operationId: getPlans
+      parameters:
+      - name: unitId
+        in: query
+        required: false
+        schema: *id002
+      - name: year
+        in: query
+        required: false
+        schema: *id002
+      - name: type
+        in: query
+        required: false
+        schema: *id001
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Plan'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      summary: Create plan; weekly overlap returns 409
+      operationId: postPlans
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanInput'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /plans/{planId}:
+    get:
+      summary: Get plan with activities
+      operationId: getPlansPlanid
+      parameters:
+      - name: planId
+        in: path
+        required: true
+        schema: *id002
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      summary: Edit plan; approved returns 409
+      operationId: putPlansPlanid
+      parameters:
+      - name: planId
+        in: path
+        required: true
+        schema: *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanInput'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /plans/{planId}/delete:
+    post:
+      summary: Mark plan deleted
+      operationId: postPlansPlanidDelete
+      parameters:
+      - name: planId
+        in: path
+        required: true
+        schema: *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reason'
+      responses:
+        '204':
+          description: OK
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /plans/{planId}/activities:
+    post:
+      summary: Add activity
+      operationId: postPlansPlanidActivities
+      parameters:
+      - name: planId
+        in: path
+        required: true
+        schema: *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActivityInput'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Activity'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /activities/{activityId}:
+    put:
+      summary: Edit activity
+      operationId: putActivitiesActivityid
+      parameters:
+      - name: activityId
+        in: path
+        required: true
+        schema: *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActivityInput'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Activity'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /activities/{activityId}/delete:
+    post:
+      summary: Mark activity deleted
+      operationId: postActivitiesActivityidDelete
+      parameters:
+      - name: activityId
+        in: path
+        required: true
+        schema: *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reason'
+      responses:
+        '204':
+          description: OK
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /activities/{activityId}/result:
+    put:
+      summary: Record result
+      operationId: putActivitiesActivityidResult
+      parameters:
+      - name: activityId
+        in: path
+        required: true
+        schema: *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Result'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Activity'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /activities/{activityId}/carry-over:
+    post:
+      summary: Carry over to another plan
+      operationId: postActivitiesActivityidCarryOver
+      parameters:
+      - name: activityId
+        in: path
+        required: true
+        schema: *id002
+      - name: targetPlanId
+        in: query
+        required: false
+        schema: *id002
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Activity'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /plans/{planId}/verification:
+    post:
+      summary: Approve or return (admin)
+      operationId: postPlansPlanidVerification
+      parameters:
+      - name: planId
+        in: path
+        required: true
+        schema: *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Verification'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /logs:
+    get:
+      summary: Activity log
+      operationId: getLogs
+      parameters:
+      - name: userId
+        in: query
+        required: false
+        schema: *id002
+      - name: unitId
+        in: query
+        required: false
+        schema: *id002
+      - name: action
+        in: query
+        required: false
+        schema: *id001
+      - name: from
+        in: query
+        required: false
+        schema: &id003
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: false
+        schema: *id003
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LogEntry'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+  schemas:
+    Error:
+      type: object
+      required:
+      - code
+      - message
+      properties:
+        code: *id001
+        message:
+          type: string
+          description: Amharic text for display
+    SignIn:
+      type: object
+      required:
+      - studentId
+      - password
+      properties:
+        studentId: *id001
+        password:
+          type: string
+          format: password
+          writeOnly: true
+    Session:
+      type: object
+      required:
+      - token
+      - user
+      properties:
+        token: *id001
+        user:
+          $ref: '#/components/schemas/User'
+    User:
+      type: object
+      required:
+      - id
+      - ssoId
+      - name
+      - role
+      - permissions
+      properties:
+        id: *id002
+        ssoId: *id001
+        name: *id001
+        phone:
+          type:
+          - string
+          - 'null'
+        department:
+          type:
+          - string
+          - 'null'
+        subDepartment:
+          type:
+          - string
+          - 'null'
+        role:
+          type: string
+          enum:
+          - admin
+          - normal
+        permissions:
+          type: object
+          description: Unit id to rights
+          additionalProperties: &id004
+            type: array
+            items:
+              type: string
+              enum:
+              - read
+              - write
+        lastSyncAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+    PermissionUpdate:
+      type: object
+      required:
+      - permissions
+      properties:
+        permissions:
+          type: object
+          additionalProperties: *id004
+    SyncResult:
+      type: object
+      required:
+      - updated
+      - unchanged
+      - failed
+      properties:
+        updated: *id002
+        unchanged: *id002
+        failed:
+          type: array
+          items:
+            type: object
+            required:
+            - userId
+            - reason
+            properties:
+              userId: *id002
+              reason: *id001
+    Unit:
+      type: object
+      required:
+      - id
+      - name
+      - active
+      properties:
+        id: *id002
+        name: *id001
+        active: &id005
+          type: boolean
+    PlanInput:
+      type: object
+      required:
+      - unitId
+      - type
+      - year
+      properties:
+        unitId: *id002
+        type:
+          type: string
+          enum:
+          - weekly
+          - quarterly
+          - half_year
+          - annual
+        year:
+          type: integer
+          description: Ethiopian year
+        period:
+          type:
+          - integer
+          - 'null'
+        fromDate:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: Gregorian. Required for weekly
+        toDate:
+          type:
+          - string
+          - 'null'
+          format: date
+        executiveCommittee:
+          type:
+          - string
+          - 'null'
+        budgetAmount:
+          type:
+          - number
+          - 'null'
+        fundingSource:
+          type:
+          - string
+          - 'null'
+          enum:
+          - members
+          - gibi_gubae
+          - both
+          - null
+    Plan:
+      allOf:
+      - $ref: '#/components/schemas/PlanInput'
+      - type: object
+        required:
+        - id
+        - activities
+        properties:
+          id: *id002
+          status:
+            type:
+            - string
+            - 'null'
+            enum:
+            - pending
+            - approved
+            - null
+          progress:
+            type:
+            - integer
+            - 'null'
+            description: Percent, server calculated
+          activities:
+            type: array
+            items:
+              $ref: '#/components/schemas/Activity'
+    ActivityInput:
+      type: object
+      required:
+      - text
+      properties:
+        text: *id001
+        indicator:
+          type:
+          - string
+          - 'null'
+        outOfPlan: *id005
+    Activity:
+      allOf:
+      - $ref: '#/components/schemas/ActivityInput'
+      - type: object
+        required:
+        - id
+        - planId
+        properties:
+          id: *id002
+          planId: *id002
+          carriedOverFrom:
+            type:
+            - integer
+            - 'null'
+          result:
+            oneOf:
+            - $ref: '#/components/schemas/Result'
+            - type: 'null'
+    Result:
+      type: object
+      required:
+      - status
+      properties:
+        status:
+          type: string
+          enum:
+          - completed
+          - partial
+          - not_completed
+          - cancelled
+        percentage:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+          maximum: 99
+          description: Required when partial
+        remark:
+          type:
+          - string
+          - 'null'
+          description: Required unless completed
+    Reason:
+      type: object
+      required:
+      - reason
+      properties:
+        reason:
+          type: string
+          minLength: 1
+    Verification:
+      type: object
+      required:
+      - decision
+      properties:
+        decision:
+          type: string
+          enum:
+          - approved
+          - not_approved
+        comment:
+          type:
+          - string
+          - 'null'
+          description: Required when not_approved
+    LogEntry:
+      type: object
+      required:
+      - id
+      - action
+      - userId
+      - at
+      properties:
+        id: *id002
+        action: *id001
+        userId: *id002
+        unitId:
+          type:
+          - integer
+          - 'null'
+        remark:
+          type:
+          - string
+          - 'null'
+        at:
+          type: string
+          format: date-time
